@@ -1,151 +1,277 @@
-# Advanced Python Mastery
+# Email Service - 生产级邮件服务系统
 
-A course by David Beazley (https://www.dabeaz.com)  
-Copyright (C) 2007-2024  
+一个功能完整的邮件服务系统，支持事务性邮件和营销邮件的发送、追踪和管理。
 
-## Synopsis
+## 特性
 
-An exercise-driven course on Advanced Python Programming that was
-battle-tested several hundred times on the corporate-training circuit
-for more than a decade.  Written by David Beazley, author of the
-[Python Cookbook, 3rd Edition](https://www.dabeaz.com/cookbook.html) (O'Reilly) and 
-[Python Distilled](https://www.dabeaz.com/python-distilled/index.html)
-(Addison-Wesley).  Released under a Creative Commons license.  Free of
-ads, tracking, pop-ups, newsletters, and AI.
+✅ **多提供商支持**: SMTP 及其他邮件服务提供商，支持失败切换  
+✅ **模板系统**: Jinja2 模板引擎，支持变量替换和个性化  
+✅ **异步队列**: Celery + Redis 实现高性能异步处理  
+✅ **追踪统计**: 打开率、点击率追踪，详细的统计报告  
+✅ **订阅管理**: 完整的订阅/退订功能，符合 GDPR 规范  
+✅ **自动重试**: 智能失败重试和提供商切换  
+✅ **Docker 部署**: 完整的容器化部署方案  
 
-Everything in this course should work with the latest version of
-Python, but be aware that the course primarily targets the feature set
-of Python 3.6.  As such, certain modern features don't get coverage. 
-Honestly, this shouldn't affect you much unless you're trying to write code
-that's freakishly clever.
+## 技术栈
 
-## Target Audience 
+- **Web 框架**: FastAPI 0.104+
+- **任务队列**: Celery 5.3+ + Redis 7+
+- **数据库**: PostgreSQL 15+ + SQLAlchemy 2.0
+- **邮件发送**: aiosmtplib (异步 SMTP)
+- **模板引擎**: Jinja2 3.1+
+- **部署**: Docker + Docker Compose
 
-This course is for Python programmers who want to move beyond 
-short scripts to writing more sophisticated programs.    To do that,
-it helps to better understand the programming techniques used
-in popular libraries and frameworks. Thus, this course is mainly 
-for programmers who want to build a more complete mental model of the
-Python language itself and how it works.  Ultimately, the goal
-is to be able to apply this knowledge to your own projects.
+## 快速开始
 
-## Prerequisites
+### 1. 克隆项目
 
-You already know some Python.  This is not a course for beginners.
-For more introductory material, you might consider the
-[Practical Python Programming](https://dabeaz-course.github.io/practical-python) course.
+```bash
+git clone <repository-url>
+cd python-mastery
+```
 
-## How to Take the Course
+### 2. 配置环境变量
 
-To take the course, you should first fork/clone the GitHub repo to your own
-machine.
+```bash
+cp docker/.env.example docker/.env
+# 编辑 docker/.env，配置你的 SMTP 凭据
+```
 
-It is assumed that you are working locally in a proper Python
-development environment.  That means a proper installation of Python,
-an editor/IDE, and whatever other tools that you would normally
-install to work on Python.  Due to the use of multiple files and
-module imports, the use of Notebooks is not recommended.
+### 3. 使用 Docker Compose 启动
 
-The [`PythonMastery.pdf`](PythonMastery.pdf) file contains detailed
-presentation slides. Course exercises and suggested timings are
-clearly indicated. You'll want to keep this by your side (I recommend
-downloading and viewing it with a local PDF viewer). Start here! 
+```bash
+cd docker
+docker-compose up -d
+```
 
-The [Exercises/](Exercises/index.md) directory has all of the
-course exercises. 
+服务将在以下端口启动:
+- **API**: http://localhost:8000
+- **API 文档**: http://localhost:8000/docs
+- **Flower (Celery 监控)**: http://localhost:5555
+- **PostgreSQL**: localhost:5432
+- **Redis**: localhost:6379
 
-The [Solutions/](Solutions/) directory has fully worked out solution code.
+### 4. 运行数据库迁移
 
-The [Data/](Data/) directory has some datafiles used during the course.
+```bash
+# 进入 API 容器
+docker-compose exec api bash
 
-The course was originally taught over 4-5 days in an in-person
-classroom setting with a mix of lecture and hands-on exercises.
-Successful completion of the course will likely require 30-50 hours of
-work.  Exercises tend to build upon each other.  Solutions are always
-provided in case you get stuck.
+# 运行迁移
+alembic upgrade head
+```
 
-## Supplemental Material
+## 本地开发
 
-The Advanced Python Mastery course often suggested more in-depth tutorials
-on selected topics.  These were presented at the PyCon conference and
-might be of interest:
+### 1. 安装依赖
 
-* [Generator Tricks for Systems Programmers](https://www.dabeaz.com/generators/)
-* [A Curious Course on Coroutines and Concurrency](http://dabeaz.com/coroutines/index.html)
-* [Python3 Metaprogramming](https://dabeaz.com/py3meta/index.html)
-* [Generators: The Final Frontier](https://dabeaz.com/finalgenerator/index.html)
-* [Modules and Packages: Live and Let Die](https://dabeaz.com/modulepackage/index.html)
+```bash
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
+```
 
-## Questions and Answers
+### 2. 配置环境变量
 
-**Q: Are any videos available?**
+创建 `.env` 文件:
 
-**A:** No. You will be able to more quickly read the presentation slides which contain
-technical information.  However, the [Python Programming Language: LiveLessons](https://www.safaribooksonline.com/library/view/python-programming-language/9780134217314/) video
-available on O'Reilly's Safari site is closely related to the material in this course.
+```bash
+DATABASE_URL=postgresql://emailuser:emailpass@localhost:5432/emaildb
+REDIS_URL=redis://localhost:6379/0
+CELERY_BROKER_URL=redis://localhost:6379/0
+EMAIL_PROVIDERS=[{"name":"smtp","type":"smtp","priority":1,"config":{"host":"smtp.gmail.com","port":587,"username":"your-email","password":"your-password","use_tls":true},"enabled":true}]
+```
 
-**Q: Can I use these materials in my own course?**
+### 3. 启动服务
 
-**A:** Yes. I just kindly ask that you give proper attribution.
+```bash
+# 启动 FastAPI
+python -m email_service.main
 
-**Q: Do you accept bug reports or pull requests?**
+# 启动 Celery Worker（新终端）
+celery -A email_service.tasks.celery_app worker --loglevel=info
 
-**A:** If you've found a bug, please report it!  However, I'm not
-looking to expand or reorganize the course content with new topics or
-exercises.
+# 启动 Celery Beat（新终端）
+celery -A email_service.tasks.celery_app beat --loglevel=info
+```
 
-**Q: Are the presentation slides available in any format other than PDF?**
+## 项目结构
 
-**A:** No.
+```
+email_service/
+├── models/              # 数据库模型
+├── schemas/             # Pydantic 验证模式
+├── services/            # 业务逻辑层
+├── providers/           # 邮件提供商
+├── tasks/               # Celery 任务
+├── api/v1/              # API 端点
+├── utils/               # 工具模块
+├── config.py            # 配置管理
+├── database.py          # 数据库连接
+├── exceptions.py        # 自定义异常
+└── main.py              # FastAPI 应用
+```
 
-**Q: Is there any forum/chat where the course can be discussed?**
+## API 文档
 
-**A:** You can use [GitHub discussions](https://github.com/dabeaz-course/python-mastery/discussions) to discuss the course.
+启动服务后访问:
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
-**Q: Why wasn't topic/tool/library X covered?**
+### 主要端点
 
-**A:** The course was designed to be completed in an intense 4-day
-in-person format. It simply isn't possible to cover absolutely
-everything.  As such, the course is focused primarily on the core
-Python language, not third party libraries or tooling.
+#### 邮件发送
+- `POST /api/v1/emails/send` - 发送单封邮件
+- `POST /api/v1/emails/send-async` - 异步发送
+- `POST /api/v1/emails/send-batch` - 批量发送
 
-**Q: Why aren't features like typing, async, or pattern matching covered?**
+#### 模板管理
+- `GET /api/v1/templates` - 列出所有模板
+- `POST /api/v1/templates` - 创建模板
+- `GET /api/v1/templates/{id}` - 获取模板详情
+- `PUT /api/v1/templates/{id}` - 更新模板
 
-**A:** Mainly, it's an issue of calendar timing and scope.  Course
-material was primarily developed pre-pandemic and represents Python as
-it was at that time. Some topics (e.g., typing or async) are
-sufficiently complex that they would be better covered on their own
-in a separate course.
+#### 追踪
+- `GET /api/v1/tracking/pixel/{id}.gif` - 打开率追踪
+- `GET /api/v1/tracking/click/{code}` - 点击率追踪
 
-**Q: Do you have plans to modernize the course?**
+#### 订阅管理
+- `POST /api/v1/subscriptions/subscribe` - 订阅
+- `POST /api/v1/subscriptions/unsubscribe` - 退订
 
-**A:** It is my intention that everything in the course apply to the
-latest version of Python.  Unless Python makes backwards-incompatible
-changes to the core language, that should hold.  Although the course
-doesn't cover every new features, I won't rule out future changes.  A
-lot depends on my available time and interest however.  So, I make no
-promises.
+## 数据库迁移
 
-**Q: Why did you release the course?**
+使用 Alembic 管理数据库结构:
 
-**A:** This course was extensively taught pre-pandemic. Post-pandemic,
-my teaching has shifted towards projects and CS fundamentals.
-However, why let a good course just languish on my computer? 
+```bash
+# 创建新迁移
+alembic revision --autogenerate -m "描述"
 
-**Q: How can I help?**
+# 应用迁移
+alembic upgrade head
 
-**A:** If you like the course, the best way to support it is to tell
-other people about it.
+# 回滚
+alembic downgrade -1
 
-----
-`>>>` Advanced Python Mastery  
-`...` A course by [dabeaz](https://www.dabeaz.com)  
-`...` Copyright 2007-2023  
+# 查看历史
+alembic history
+```
 
-![](https://i.creativecommons.org/l/by-sa/4.0/88x31.png). This work is licensed under a [Creative Commons Attribution-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-sa/4.0/)
+## 配置 SMTP 提供商
 
+### Gmail
 
+1. 启用两步验证
+2. 生成应用专用密码: https://myaccount.google.com/apppasswords
+3. 在 `.env` 中配置:
 
+```bash
+EMAIL_PROVIDERS=[{
+  "name": "gmail",
+  "type": "smtp",
+  "priority": 1,
+  "config": {
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "username": "your-email@gmail.com",
+    "password": "your-app-password",
+    "use_tls": true
+  },
+  "enabled": true
+}]
+```
 
+### Outlook
 
+```bash
+EMAIL_PROVIDERS=[{
+  "name": "outlook",
+  "type": "smtp",
+  "priority": 1,
+  "config": {
+    "host": "smtp-mail.outlook.com",
+    "port": 587,
+    "username": "your-email@outlook.com",
+    "password": "your-password",
+    "use_tls": true
+  },
+  "enabled": true
+}]
+```
 
+## 监控
+
+### Celery Flower
+
+访问 http://localhost:5555 查看:
+- 任务执行状态
+- Worker 监控
+- 队列统计
+- 任务历史
+
+### 健康检查
+
+```bash
+curl http://localhost:8000/health
+```
+
+## 测试
+
+```bash
+# 运行所有测试
+pytest
+
+# 运行特定测试
+pytest tests/test_providers.py
+
+# 生成覆盖率报告
+pytest --cov=email_service --cov-report=html
+```
+
+## 生产部署建议
+
+1. **环境变量**: 使用 Kubernetes Secrets 或 AWS Secrets Manager
+2. **数据库**: 使用托管 PostgreSQL（AWS RDS, Google Cloud SQL）
+3. **Redis**: 使用托管 Redis（AWS ElastiCache, Redis Cloud）
+4. **监控**: 集成 Prometheus + Grafana
+5. **日志**: 集成 ELK Stack 或 Loki
+6. **HTTPS**: 使用 Nginx/Traefik 反向代理 + Let's Encrypt
+
+## 故障排除
+
+### 数据库连接失败
+
+```bash
+# 检查 PostgreSQL 是否运行
+docker-compose ps postgres
+
+# 查看日志
+docker-compose logs postgres
+```
+
+### Celery Worker 无法启动
+
+```bash
+# 检查 Redis 连接
+redis-cli -h localhost ping
+
+# 查看 Worker 日志
+docker-compose logs celery_worker
+```
+
+### SMTP 认证失败
+
+- 确认 SMTP 凭据正确
+- 检查是否启用了两步验证（Gmail）
+- 使用应用专用密码而非账户密码
+
+## 许可证
+
+本项目遵循 [MIT License](LICENSE.md)
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+---
+
+🚀 由 [Qoder](https://qoder.com) 生成
