@@ -7,7 +7,7 @@ class StructureMeta(type):
     @classmethod
     def __prepare__(meta, clsname, bases):
         return ChainMap({}, Validator.validators)
-        
+
     @staticmethod
     def __new__(meta, name, bases, methods):
         methods = methods.maps[0]
@@ -21,11 +21,11 @@ class Structure(metaclass=StructureMeta):
         if name.startswith('_') or name in self._fields:
             super().__setattr__(name, value)
         else:
-            raise AttributeError('No attribute %s' % name)
+            raise AttributeError(f'No attribute {name}')
 
     def __repr__(self):
-        return '%s(%s)' % (type(self).__name__,
-                           ', '.join(repr(getattr(self, name)) for name in self._fields))
+        args = ', '.join(repr(getattr(self, name)) for name in self._fields)
+        return f'{type(self).__name__}({args})'
 
     def __iter__(self):
         for name in self._fields:
@@ -36,7 +36,7 @@ class Structure(metaclass=StructureMeta):
 
     @classmethod
     def from_row(cls, row):
-        rowdata = [ func(val) for func, val in zip(cls._types, row) ]
+        rowdata = [func(val) for func, val in zip(cls._types, row)]
         return cls(*rowdata)
 
     @classmethod
@@ -48,7 +48,7 @@ class Structure(metaclass=StructureMeta):
         code = f'def __init__(self, {args}):\n'
         for name in cls._fields:
             code += f'    self.{name} = {name}\n'
-        locs = { }
+        locs = {}
         exec(code, locs)
         cls.__init__ = locs['__init__']
 
@@ -72,18 +72,16 @@ def validate_attributes(cls):
             setattr(cls, name, validated(val))
 
     # Collect all of the field names
-    cls._fields = tuple([v.name for v in validators])
+    cls._fields = tuple(v.name for v in validators)
 
     # Collect type conversions. The lambda x:x is an identity
     # function that's used in case no expected_type is found.
-    cls._types = tuple([ getattr(v, 'expected_type', lambda x: x)
-                   for v in validators ])
+    cls._types = tuple(getattr(v, 'expected_type', lambda x: x) for v in validators)
 
     # Create the __init__ method
     if cls._fields:
         cls.create_init()
 
-    
     return cls
 
 def typed_structure(clsname, **validators):
